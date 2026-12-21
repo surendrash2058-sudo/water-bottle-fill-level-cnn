@@ -73,8 +73,8 @@ def main():
     missing = [CLASS_NAMES[i] for i in range(3) if counts.get(i, 0) == 0]
     if missing:
         raise SystemExit(f"Missing class images: {missing}")
-    if counts.min() < 3:
-        raise SystemExit("Each class needs at least 3 images for a stratified 70/15/15 split.")
+    if counts.min() < 6:
+        raise SystemExit("Each class needs at least 6 images for a stratified 70/15/15 split.")
 
     print("Original usable image counts:")
     print(frame["class_name"].value_counts().reindex(CLASS_NAMES, fill_value=0))
