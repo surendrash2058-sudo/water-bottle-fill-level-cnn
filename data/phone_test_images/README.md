@@ -1,0 +1,1 @@
+Add your own phone photos in half/, full/, and overflowing/ folders. These photos are for inference-only real-world testing and must not be used for training or validation.
