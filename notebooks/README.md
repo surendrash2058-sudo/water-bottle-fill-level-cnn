@@ -1,0 +1,1 @@
+The core demonstrations and experiments are implemented as reproducible Python modules under src/. Run them from the repository root using the commands in README.md. If an actual .ipynb deliverable is required by the course, create notebooks that import these modules rather than duplicating their code.
