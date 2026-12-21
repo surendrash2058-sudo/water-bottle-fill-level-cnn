@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 from PIL import Image
+import matplotlib.pyplot as plt
 import torch
 from torchvision import transforms
 
@@ -61,6 +62,31 @@ def main():
             writer.writerows(rows)
     else:
         print("No supported images found. Add photos under half/, full/ and overflowing/.")
+        return
+
+    # A compact side-by-side real-world prediction sheet for the report.
+    selected_paths = list(dict.fromkeys(row["image"] for row in rows))[:8]
+    figure, axes = plt.subplots(2, max(1, len(selected_paths)),
+                                figsize=(3 * max(1, len(selected_paths)), 6))
+    if len(selected_paths) == 1:
+        axes = axes.reshape(2, 1)
+    for column, image_path in enumerate(selected_paths):
+        with Image.open(image_path) as image:
+            photo = image.convert("RGB")
+        axes[0, column].imshow(photo)
+        axes[0, column].set_title("Phone photo")
+        for row_index, model_name in enumerate(["baseline", "deeper"]):
+            match = next((item for item in rows
+                          if item["image"] == image_path and item["model"] == model_name), None)
+            label = match["predicted_class"] if match else "No result"
+            confidence = match["confidence"] if match else 0.0
+            axes[1, column].imshow(photo)
+            axes[1, column].set_title(f"{model_name}: {label} ({confidence:.2f})")
+            axes[1, column].axis("off")
+        axes[0, column].axis("off")
+    figure.tight_layout()
+    figure.savefig("results/phone_predictions.png", dpi=160)
+    plt.close(figure)
 
 if __name__ == "__main__":
     main()
