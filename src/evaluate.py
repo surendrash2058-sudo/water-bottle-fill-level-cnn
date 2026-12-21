@@ -95,5 +95,25 @@ def main():
 
     print("\nModel comparison:", comparison)
 
+    # Save a visual grid of representative incorrect predictions for discussion.
+    if wrong_examples:
+        examples = wrong_examples[:12]
+        rows = (len(examples) + 2) // 3
+        error_figure, error_axes = plt.subplots(rows, 3, figsize=(12, 4 * rows))
+        error_axes = list(error_axes.flat) if hasattr(error_axes, "flat") else [error_axes]
+        for axis, example in zip(error_axes, examples):
+            with Image.open(example["image"]) as image:
+                axis.imshow(image.convert("RGB"))
+            axis.set_title(
+                f'{example["model"]}: true={example["true_class"]}\\n'
+                f'predicted={example["predicted_class"]}'
+            )
+            axis.axis("off")
+        for axis in error_axes[len(examples):]:
+            axis.axis("off")
+        error_figure.tight_layout()
+        error_figure.savefig("results/incorrect_predictions.png", dpi=160)
+        plt.close(error_figure)
+
 if __name__ == "__main__":
     main()
