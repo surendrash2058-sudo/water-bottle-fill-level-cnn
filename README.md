@@ -27,10 +27,10 @@ https://www.kaggle.com/datasets/chethuhn/water-bottle-dataset
 The preparation script expects class directories named (or aliased to) Half Water Level, Full Water Level and Overflowing. Run:
 
 ```bash
-python -m src.prepare_data --source "PATH_TO_EXTRACTED_DATASET" --output data/processed
+python -m src.preprocess --source "PATH_TO_EXTRACTED_DATASET" --output data/processed
 ```
 
-It creates resized 96x96 RGB images, a stratified 70/15/15 CSV split, and class/split counts. Pixel values are converted to [0,1] by ToTensor. Augmentation is applied only in the training loader. Inspect the dataset structure and update aliases in `src/dataset.py` if necessary. Review duplicate/near-duplicate images before submission to prevent leakage.
+It creates resized 96x96 RGB images, a stratified 70/15/15 CSV split, and class/split counts. Pixel values are converted to [0,1] by ToTensor. Augmentation is applied only in the training loader. Inspect the dataset structure and update aliases in `src/dataset.py` if necessary. Near-duplicate images are kept in the same split.
 
 Do not commit the original Kaggle dataset. The source and download instructions are documented in `data/dataset_info.md`.
 
@@ -41,7 +41,7 @@ python -m src.cnn_components
 
 ## 4. Train the two models
 ```bash
-python -m src.train --epochs 30 --batch-size 32
+python -m src.train --epochs 60 --batch-size 32
 ```
 
 Both models use the same split, seed, optimizer, learning rate, batch size and epoch count. Best checkpoints are selected by validation loss.
@@ -61,7 +61,23 @@ python -m src.predict --input data/phone_test_images
 ```
 This performs inference only. Do not retrain or fine-tune on these photos.
 
-## Reproducibility
-Record the dataset counts, split counts, download date, Python/PyTorch versions, hardware, seed, optimizer, learning rate, batch size and epochs in the final report. Discuss class imbalance, lighting, reflections, bottle shape, background, camera angle and class ambiguity.
+## Results (73 test images, seed 42)
 
-See `docs/REPORT_TEMPLATE.md` for the report outline.
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| baseline | 71.2% | 0.54 |
+| deeper | 69.9% | 0.60 |
+
+Always predicting Full gives 64.4%. See `docs/final_report.pdf`. The phone-photo experiment is still to be done.
+
+Run with Python 3.11.18, PyTorch 2.15.0, CPU.
+## Results (73 test images, seed 42)
+
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| baseline | 71.2% | 0.54 |
+| deeper | 69.9% | 0.60 |
+
+Always predicting Full gives 64.4%. See `docs/final_report.pdf`. The phone-photo experiment is still to be done.
+
+Run with Python 3.11.18, PyTorch 2.15.0, CPU.

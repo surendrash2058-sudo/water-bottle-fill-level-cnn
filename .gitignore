@@ -6,12 +6,9 @@ venv/
 .ipynb_checkpoints/
 data/raw/
 data/processed/
-data/dataset_splits.csv
 data/phone_test_images/**/*
 !data/phone_test_images/README.md
-models/*.pth
-results/*.png
-results/*.csv
-results/*.json
-!models/.gitkeep
-!results/.gitkeep
+!data/phone_test_images/*/
+!data/phone_test_images/*/.gitkeep
+!data/phone_test_images/*/
+!data/phone_test_images/*/.gitkeep

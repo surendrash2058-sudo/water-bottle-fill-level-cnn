@@ -7,6 +7,23 @@ Expected labels:
 2. Full Water Level
 3. Overflowing
 
-After downloading, record the date, exact archive/folder structure, original number of images per class, corrupt or duplicate files removed, and final train/validation/test counts here. The dataset itself is excluded from GitHub; download it from the source above and follow the instructions in the root README.
+Archive: 486 files; 2 exact duplicates removed; 484 used. Download date: not recorded.
+Each class folder is nested inside a folder of the same name; `Full  Water level` has two spaces.
 
-The Kaggle-linked dataset listing uses folder labels such as `Full Water level`, `Half water level`, and `Overflowing`. The current folder-name normalization and aliases in `src/dataset.py` support these spellings. If your downloaded archive has a different layout, inspect it and add the exact folder alias before preparing the split.
+```
+split             train  validation  test
+class_name                               
+Full Water Level    213          46    47
+Half Water Level     98          21    20
+Overflowing          27           6     6
+```
+Archive: 486 files; 2 exact duplicates removed; 484 used. Download date: not recorded.
+Each class folder is nested inside a folder of the same name; `Full  Water level` has two spaces.
+
+```
+split             train  validation  test
+class_name                               
+Full Water Level    213          46    47
+Half Water Level     98          21    20
+Overflowing          27           6     6
+```

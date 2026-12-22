@@ -45,27 +45,40 @@ def run_epoch(model, loader, loss_function, device, optimizer=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", default="data/dataset_splits.csv")
-    parser.add_argument("--epochs", type=int, default=30)
+    parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--image-size", type=int, default=96)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--no-augment", action="store_true")
+    parser.add_argument("--models", default="models")
+    parser.add_argument("--results", default="results")
+    parser.add_argument("--only", choices=["baseline", "deeper"])
     args = parser.parse_args()
+    models_dir, results_dir = Path(args.models), Path(args.results)
 
     seed_everything(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    Path("models").mkdir(exist_ok=True)
-    Path("results").mkdir(exist_ok=True)
+    models_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
 
-    train_set = BottleDataset(args.csv, "train", args.image_size, augment=True)
+    train_set = BottleDataset(args.csv, "train", args.image_size, augment=not args.no_augment)
     validation_set = BottleDataset(args.csv, "validation", args.image_size, augment=False)
     train_loader = DataLoader(train_set, batch_size=args.batch_size, shuffle=True, num_workers=0)
     validation_loader = DataLoader(validation_set, batch_size=args.batch_size, shuffle=False, num_workers=0)
 
-    history = {}
-    for name, model in [("baseline", BaselineCNN()), ("deeper", DeeperCNN())]:
-        model = model.to(device)
-        loss_function = nn.CrossEntropyLoss()
+    # Inverse-frequency weights (training split only) counter class imbalance.
+    counts = np.bincount(train_set.rows["label"], minlength=3)
+    class_weights = torch.tensor(counts.sum() / (3 * counts), dtype=torch.float32, device=device)
+
+    history_path = results_dir / "training_history.json"
+    history = json.loads(history_path.read_text()) if args.only and history_path.exists() else {}
+    for name, model_class in [("baseline", BaselineCNN), ("deeper", DeeperCNN)]:
+        if args.only and name != args.only:
+            continue
+        seed_everything(args.seed)
+        model = model_class().to(device)
+        loss_function = nn.CrossEntropyLoss(weight=class_weights)
         optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
         best_validation_loss = float("inf")
         metrics = {"train_loss": [], "train_accuracy": [], "validation_loss": [], "validation_accuracy": []}
@@ -95,11 +108,11 @@ def main():
                         "class_names": ["Half Water Level", "Full Water Level", "Overflowing"],
                         "seed": args.seed,
                     },
-                    f"models/{name}.pth",
+                    models_dir / f"{name}.pth",
                 )
         history[name] = metrics
 
-    with open("results/training_history.json", "w", encoding="utf-8") as file:
+    with open(history_path, "w", encoding="utf-8") as file:
         json.dump(history, file, indent=2)
 
     figure, axes = plt.subplots(2, 2, figsize=(12, 8))
@@ -117,7 +130,7 @@ def main():
         axis.legend()
         axis.grid(alpha=0.25)
     figure.tight_layout()
-    figure.savefig("results/training_curves.png", dpi=160)
+    figure.savefig(results_dir / "training_curves.png", dpi=160)
     plt.close(figure)
 
 if __name__ == "__main__":

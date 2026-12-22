@@ -46,17 +46,19 @@ def cross_entropy(probabilities, target_index, eps=1e-12):
     return float(-np.log(p))
 
 def demo():
-    x = np.array([[1,2,0,1], [0,1,3,2], [2,1,0,1], [1,0,2,3]], dtype=float)
-    kernel = np.array([[1,0], [-1,1]], dtype=float)
-    conv = conv2d(x, kernel)
-    activated = relu(conv)
-    pooled = max_pool2d(activated)
-    flat = flatten(pooled)
-    weights = np.array([[0.2,-0.1,0.3]])
+    x = np.array([[1,2,0,1,3,0], [0,1,3,2,1,1], [2,1,0,1,0,2],
+                  [1,0,2,3,1,0], [0,2,1,0,2,1], [1,1,0,2,0,3]], dtype=float)
+    kernel = np.array([[1,0,-1], [1,0,-1], [1,0,-1]], dtype=float)
+    conv = conv2d(x, kernel)              # 6x6 -> 4x4
+    activated = relu(conv)                # 4x4
+    pooled = max_pool2d(activated)        # 4x4 -> 2x2
+    flat = flatten(pooled)                # 4
+    weights = np.array([[0.2,-0.1,0.3], [0.1,0.4,-0.2], [-0.3,0.2,0.1], [0.5,-0.2,0.2]])
     bias = np.array([0.0,0.1,-0.1])
-    logits = fully_connected(flat, weights, bias)
+    logits = fully_connected(flat, weights, bias)   # 3 classes
     probabilities = softmax(logits)
     print("Input:\n", x)
+    print("Kernel:\n", kernel)
     print("Convolution:\n", conv)
     print("ReLU:\n", activated)
     print("Max pooling:\n", pooled)

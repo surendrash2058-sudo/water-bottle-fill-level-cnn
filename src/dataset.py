@@ -1,4 +1,4 @@
-from PIL import Image
+from PIL import Image, ImageOps
 from torch.utils.data import Dataset
 from torchvision import transforms
 
@@ -10,13 +10,20 @@ CLASS_ALIASES = {
 }
 
 def normalize_folder_name(name):
-    return name.lower().replace("-", " ").replace("_", " ").strip()
+    return " ".join(name.lower().replace("-", " ").replace("_", " ").split())
 
 def label_from_folder(name):
     key = normalize_folder_name(name)
     if key not in CLASS_ALIASES:
         raise ValueError(f"Unknown class folder: {name}")
     return CLASS_ALIASES[key]
+
+def load_rgb(path):
+    """Open an image upright (EXIF) with any transparent background made white."""
+    with Image.open(path) as im:
+        rgba = ImageOps.exif_transpose(im).convert("RGBA")
+    white = Image.new("RGBA", rgba.size, "white")
+    return Image.alpha_composite(white, rgba).convert("RGB")
 
 def make_transforms(train=False, image_size=96):
     ops = [transforms.Resize((image_size, image_size))]
@@ -46,6 +53,5 @@ class BottleDataset(Dataset):
 
     def __getitem__(self, index):
         row = self.rows.iloc[index]
-        with Image.open(row["path"]) as im:
-            image = im.convert("RGB")
+        image = load_rgb(row["path"])
         return self.transform(image), int(row["label"])

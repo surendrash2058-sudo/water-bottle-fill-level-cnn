@@ -1,0 +1,68 @@
+{
+  "baseline": {
+    "Half Water Level": {
+      "precision": 0.625,
+      "recall": 0.5,
+      "f1-score": 0.5555555555555556,
+      "support": 20.0
+    },
+    "Full Water Level": {
+      "precision": 0.7454545454545455,
+      "recall": 0.8723404255319149,
+      "f1-score": 0.803921568627451,
+      "support": 47.0
+    },
+    "Overflowing": {
+      "precision": 0.5,
+      "recall": 0.16666666666666666,
+      "f1-score": 0.25,
+      "support": 6.0
+    },
+    "accuracy": 0.7123287671232876,
+    "macro avg": {
+      "precision": 0.6234848484848485,
+      "recall": 0.5130023640661939,
+      "f1-score": 0.5364923747276689,
+      "support": 73.0
+    },
+    "weighted avg": {
+      "precision": 0.6922789539227896,
+      "recall": 0.7123287671232876,
+      "f1-score": 0.6903482854328946,
+      "support": 73.0
+    }
+  },
+  "deeper": {
+    "Half Water Level": {
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1-score": 0.5,
+      "support": 20.0
+    },
+    "Full Water Level": {
+      "precision": 0.8085106382978723,
+      "recall": 0.8085106382978723,
+      "f1-score": 0.8085106382978723,
+      "support": 47.0
+    },
+    "Overflowing": {
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1-score": 0.5,
+      "support": 6.0
+    },
+    "accuracy": 0.6986301369863014,
+    "macro avg": {
+      "precision": 0.6028368794326241,
+      "recall": 0.6028368794326241,
+      "f1-score": 0.6028368794326241,
+      "support": 73.0
+    },
+    "weighted avg": {
+      "precision": 0.6986301369863014,
+      "recall": 0.6986301369863014,
+      "f1-score": 0.6986301369863014,
+      "support": 73.0
+    }
+  }
+}

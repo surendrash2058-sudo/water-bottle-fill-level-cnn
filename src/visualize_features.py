@@ -30,8 +30,9 @@ def main():
         first_weights = conv_layers[0].weight.detach()
         figure, axes = plt.subplots(2, 8, figsize=(12, 3))
         for index, axis in enumerate(axes.flat):
-            kernel = first_weights[index].mean(dim=0).numpy()
-            axis.imshow(kernel, cmap="gray")
+            kernel = first_weights[index].permute(1, 2, 0).numpy()
+            limit = abs(first_weights).max().item()
+            axis.imshow(kernel / (2 * limit) + 0.5)
             axis.set_title(f"Filter {index + 1}")
             axis.axis("off")
         figure.suptitle(f"{name}: learned first-layer filters")

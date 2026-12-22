@@ -7,7 +7,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import torch
 from PIL import Image
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from torch.utils.data import DataLoader
 
 from .dataset import BottleDataset, CLASS_NAMES
@@ -18,19 +18,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", default="data/dataset_splits.csv")
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--models", default="models")
+    parser.add_argument("--results", default="results")
     args = parser.parse_args()
+    results_dir = Path(args.results)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     test_set = BottleDataset(args.csv, "test", augment=False)
     test_loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
-    Path("results").mkdir(exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
 
     model_specs = [("baseline", BaselineCNN), ("deeper", DeeperCNN)]
     figure, axes = plt.subplots(1, 2, figsize=(11, 4))
     comparison, wrong_examples, reports = [], [], {}
 
     for axis, (name, model_class) in zip(axes, model_specs):
-        checkpoint = torch.load(f"models/{name}.pth", map_location=device)
+        checkpoint = torch.load(Path(args.models) / f"{name}.pth", map_location=device)
         model = model_class().to(device)
         model.load_state_dict(checkpoint["model_state"])
         model.eval()
@@ -48,6 +51,7 @@ def main():
         comparison.append({
             "model": name,
             "test_accuracy": accuracy,
+            "macro_f1": f1_score(true_labels, predicted_labels, average="macro"),
             "trainable_parameters": parameter_count,
         })
         reports[name] = classification_report(
@@ -66,7 +70,7 @@ def main():
                 axis.text(col, row, str(matrix[row, col]), ha="center", va="center")
 
         for index, (truth, prediction) in enumerate(zip(true_labels, predicted_labels)):
-            if truth != prediction and len(wrong_examples) < 24:
+            if truth != prediction and sum((w["model"], w["true_class"]) == (name, CLASS_NAMES[truth]) for w in wrong_examples) < 2:
                 wrong_examples.append({
                     "model": name,
                     "image": test_set.rows.iloc[index]["path"],
@@ -79,16 +83,16 @@ def main():
         ))
 
     figure.tight_layout()
-    figure.savefig("results/confusion_matrices.png", dpi=160)
+    figure.savefig(results_dir / "confusion_matrices.png", dpi=160)
     plt.close(figure)
 
-    with open("results/model_comparison.csv", "w", newline="", encoding="utf-8") as file:
+    with open(results_dir / "model_comparison.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=comparison[0].keys())
         writer.writeheader()
         writer.writerows(comparison)
-    with open("results/classification_reports.json", "w", encoding="utf-8") as file:
+    with open(results_dir / "classification_reports.json", "w", encoding="utf-8") as file:
         json.dump(reports, file, indent=2)
-    with open("results/incorrect_predictions.csv", "w", newline="", encoding="utf-8") as file:
+    with open(results_dir / "incorrect_predictions.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=["model", "image", "true_class", "predicted_class"])
         writer.writeheader()
         writer.writerows(wrong_examples)
@@ -97,7 +101,7 @@ def main():
 
     # Save a visual grid of representative incorrect predictions for discussion.
     if wrong_examples:
-        examples = wrong_examples[:12]
+        examples = wrong_examples
         rows = (len(examples) + 2) // 3
         error_figure, error_axes = plt.subplots(rows, 3, figsize=(12, 4 * rows))
         error_axes = list(error_axes.flat) if hasattr(error_axes, "flat") else [error_axes]
@@ -105,14 +109,14 @@ def main():
             with Image.open(example["image"]) as image:
                 axis.imshow(image.convert("RGB"))
             axis.set_title(
-                f'{example["model"]}: true={example["true_class"]}\\n'
+                f'{example["model"]}: true={example["true_class"]}\n'
                 f'predicted={example["predicted_class"]}'
             )
             axis.axis("off")
         for axis in error_axes[len(examples):]:
             axis.axis("off")
         error_figure.tight_layout()
-        error_figure.savefig("results/incorrect_predictions.png", dpi=160)
+        error_figure.savefig(results_dir / "incorrect_predictions.png", dpi=160)
         plt.close(error_figure)
 
 if __name__ == "__main__":

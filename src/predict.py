@@ -3,12 +3,11 @@ import argparse
 import csv
 from pathlib import Path
 
-from PIL import Image
 import matplotlib.pyplot as plt
 import torch
 from torchvision import transforms
 
-from .dataset import CLASS_NAMES
+from .dataset import CLASS_NAMES, load_rgb
 from .model_baseline import BaselineCNN
 from .model_deeper import DeeperCNN
 
@@ -38,8 +37,7 @@ def main():
         for image_path in sorted(input_root.rglob("*")):
             if image_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
                 continue
-            with Image.open(image_path) as image:
-                tensor = transform(image.convert("RGB")).unsqueeze(0).to(device)
+            tensor = transform(load_rgb(image_path)).unsqueeze(0).to(device)
             with torch.no_grad():
                 probabilities = torch.softmax(model(tensor), dim=1)[0].cpu().tolist()
             predicted = int(max(range(len(probabilities)), key=probabilities.__getitem__))
@@ -65,14 +63,13 @@ def main():
         return
 
     # A compact side-by-side real-world prediction sheet for the report.
-    selected_paths = list(dict.fromkeys(row["image"] for row in rows))[:8]
+    selected_paths = list(dict.fromkeys(row["image"] for row in rows))
     figure, axes = plt.subplots(3, max(1, len(selected_paths)),
                                 figsize=(3 * max(1, len(selected_paths)), 9))
     if len(selected_paths) == 1:
         axes = axes.reshape(3, 1)
     for column, image_path in enumerate(selected_paths):
-        with Image.open(image_path) as image:
-            photo = image.convert("RGB")
+        photo = load_rgb(image_path)
         axes[0, column].imshow(photo)
         axes[0, column].set_title("Original phone photo")
         for row_index, model_name in enumerate(["baseline", "deeper"], start=1):
